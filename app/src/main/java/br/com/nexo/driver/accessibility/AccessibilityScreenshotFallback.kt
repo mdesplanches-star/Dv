@@ -31,7 +31,7 @@ internal class AccessibilityScreenshotFallback(
     }
     private val inFlight = AtomicBoolean(false)
     private val detector = OfferCardVisualDetector()
-    private val ocrEngine = MlKitBitmapOcrEngine()
+    private val ocrEngine = MlKitBitmapOcrEngine(timeoutMillis = SCREENSHOT_OCR_TIMEOUT_MS)
     private val pipeline = OfferOcrPipeline()
     private var providerHint: String? = null
     private var active = false
@@ -142,7 +142,7 @@ internal class AccessibilityScreenshotFallback(
             hardwareBitmap.recycle()
 
             val region = if (wide) {
-                detector.fallback(screenBitmap.width, screenBitmap.height).copy(
+                detector.fallback(screenBitmap.width, screenBitmap.height, providerHint).copy(
                     left = 0,
                     top = (screenBitmap.height * WIDE_RETRY_TOP_FRACTION).toInt(),
                     right = screenBitmap.width,
@@ -258,6 +258,7 @@ internal class AccessibilityScreenshotFallback(
         const val WIDE_RETRY_DELAY_MS = 120L
         const val WIDE_RETRY_COOLDOWN_MS = 2_500L
         const val WIDE_RETRY_TOP_FRACTION = 0.12f
+        const val SCREENSHOT_OCR_TIMEOUT_MS = 1_600L
     }
 }
 

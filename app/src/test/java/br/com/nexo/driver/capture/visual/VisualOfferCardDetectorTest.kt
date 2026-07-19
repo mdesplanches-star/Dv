@@ -62,6 +62,19 @@ class VisualOfferCardDetectorTest {
     }
 
     @Test
+    fun `uses a taller Uber fallback when only a weak low edge is visible`() {
+        val bitmap = SyntheticBitmap(width = 400, height = 800, fill = gray(30)).apply {
+            fillRect(left = 12, top = 575, right = 388, bottom = 760, color = gray(75))
+        }
+
+        val result = detector.detect(bitmap, providerHint = "uber")
+
+        assertEquals(VisualCardDetectionStrategy.FALLBACK, result.strategy)
+        assertEquals(224, result.top)
+        assertEquals(768, result.bottom)
+    }
+
+    @Test
     fun `small frames still return a valid bounded fallback`() {
         val bitmap = SyntheticBitmap(width = 24, height = 24, fill = gray(0))
 

@@ -56,9 +56,9 @@ class OfferCardVisualDetector(
     fun detect(bitmap: Bitmap, providerHint: String? = null): VisualCardRegion =
         detect(BitmapVisualPixelFrame(bitmap), providerHint)
 
-    /** [providerHint] is intentionally non-authoritative: card geometry is provider-agnostic. */
-    fun detect(frame: VisualPixelFrame, @Suppress("UNUSED_PARAMETER") providerHint: String? = null): VisualCardRegion {
-        val fallback = fallback(frame.width, frame.height)
+    /** [providerHint] only selects conservative fallback geometry when visual confidence is weak. */
+    fun detect(frame: VisualPixelFrame, providerHint: String? = null): VisualCardRegion {
+        val fallback = fallback(frame.width, frame.height, providerHint)
         if (frame.width < MIN_FRAME_EDGE || frame.height < MIN_FRAME_EDGE) {
             return fallback
         }
@@ -90,13 +90,21 @@ class OfferCardVisualDetector(
         if (bestTop < 0 || bestConfidence < minimumConfidence) {
             return fallback.copy(confidence = bestConfidence)
         }
+        if (
+            providerHint == "uber" &&
+            bestTop > frame.height * LOW_UBER_EDGE_FRACTION &&
+            bestConfidence < LOW_UBER_EDGE_MAX_CONFIDENCE
+        ) {
+            return fallback.copy(confidence = bestConfidence)
+        }
         val crop = cropFromTop(frame.width, frame.height, bestTop)
         return crop.copy(
             confidence = bestConfidence,
         )
     }
 
-    fun fallback(width: Int, height: Int): VisualCardRegion = fallbackCrop(width, height)
+    fun fallback(width: Int, height: Int, providerHint: String? = null): VisualCardRegion =
+        fallbackCrop(width, height, providerHint)
 
     private fun sampleXs(width: Int): IntArray = IntArray(HORIZONTAL_SAMPLES) { index ->
         val fraction = SAMPLE_LEFT_FRACTION +
@@ -128,9 +136,13 @@ class OfferCardVisualDetector(
         )
     }
 
-    private fun fallbackCrop(width: Int, height: Int): VisualCardRegion {
+    private fun fallbackCrop(width: Int, height: Int, providerHint: String?): VisualCardRegion {
         val marginX = (width * HORIZONTAL_MARGIN_FRACTION).toInt().coerceAtLeast(1)
-        val top = (height * FALLBACK_TOP_FRACTION).toInt().coerceAtMost(height - 1)
+        val topFraction = when (providerHint) {
+            "uber" -> UBER_FALLBACK_TOP_FRACTION
+            else -> FALLBACK_TOP_FRACTION
+        }
+        val top = (height * topFraction).toInt().coerceAtMost(height - 1)
         val bottom = max(top + 1, (height * BOTTOM_FRACTION).toInt().coerceAtMost(height))
         return VisualCardRegion(
             left = marginX,
@@ -157,6 +169,7 @@ class OfferCardVisualDetector(
         const val SEARCH_TOP_FRACTION = 0.12f
         const val SEARCH_BOTTOM_FRACTION = 0.76f
         const val FALLBACK_TOP_FRACTION = 0.50f
+        const val UBER_FALLBACK_TOP_FRACTION = 0.28f
         const val BOTTOM_FRACTION = 0.96f
         const val HORIZONTAL_MARGIN_FRACTION = 0.03f
         const val SAMPLE_LEFT_FRACTION = 0.10f
@@ -164,6 +177,8 @@ class OfferCardVisualDetector(
         const val WHOLE_BAND_WEIGHT = 0.45f
         const val SUSTAINED_EDGE_WEIGHT = 0.55f
         const val MINIMUM_CONFIDENCE = 0.18f
+        const val LOW_UBER_EDGE_FRACTION = 0.62f
+        const val LOW_UBER_EDGE_MAX_CONFIDENCE = 0.28f
         const val MIN_CROP_HEIGHT = 24
     }
 }
