@@ -146,7 +146,9 @@ private fun RawOfferText.isTransientOfferFrame(): Boolean {
 private val TRANSIENT_FRAME_MARKERS = listOf(
     "buscando",
     "carregando",
-    "de corrida",
+    "procurando corrida",
+    "solicitacao de corrida cancelada",
+    "solicitação de corrida cancelada",
     "expirou",
     "aguarde.",
     "motorista aceitou",

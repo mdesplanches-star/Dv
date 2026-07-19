@@ -103,6 +103,30 @@ class OfferCardTextRegionExtractorTest {
     }
 
     @Test
+    fun `Uber card keeps split route legs with extra accessibility labels`() {
+        val result = OfferCardTextRegionExtractor.extract(
+            rawLines = listOf(
+                "Mapa",
+                "Solicitação de corrida",
+                "R$ 23,11",
+                "R$ 1,76/km est.",
+                "5,00 (2)",
+                "14 min até o local de partida",
+                "6.6 km",
+                "11 minutos até o destino",
+                "6.5 km",
+                "Selecionar",
+            ),
+            layoutHint = "uber",
+        )
+
+        assertNotNull(result)
+        assertEquals("R$ 23,11", result!!.first())
+        assertTrue(result.contains("14 min até o local de partida"))
+        assertTrue(result.contains("11 minutos até o destino"))
+    }
+
+    @Test
     fun `partial balance is not an offer card`() {
         val result = OfferCardTextRegionExtractor.extract(
             rawLines = listOf("UberX", "R$ 5,75"),

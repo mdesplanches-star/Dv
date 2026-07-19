@@ -339,7 +339,7 @@ private fun isUberServiceLine(line: String): Boolean =
     )
 
 private fun parseLeg(line: String): OfferLeg? {
-    val match = Regex("(?i)\\(?\\s*(\\d+)\\s*(?:min|minutos)\\s*(?:\\(\\s*)?([\\d.,]+)\\s*km\\s*\\)?").find(line) ?: return null
+    val match = Regex("(?i)\\(?\\s*(\\d+)\\s*(?:min|minutos)\\b.*?(?:\\(\\s*)?([\\d.,]+)\\s*km\\s*\\)?").find(line) ?: return null
     val minutes = match.groupValues[1].toLongOrNull() ?: return null
     val kilometres = parseDecimalKilometres(match.groupValues[2]) ?: return null
     val inlineAddress = line
@@ -385,7 +385,7 @@ private fun parseLegs(lines: List<String>): List<ParsedLegMatch> {
 private fun canJoinAsSplitLeg(first: String, second: String): Boolean =
     LEG_DURATION_ONLY_REGEX.containsMatchIn(first) && LEG_DISTANCE_ONLY_REGEX.containsMatchIn(second)
 
-private val LEG_DURATION_ONLY_REGEX = Regex("(?i)^\\s*\\(?\\s*\\d+\\s*(?:min|minutos)\\s*\\)?\\s*$")
+private val LEG_DURATION_ONLY_REGEX = Regex("(?i)^\\s*\\(?\\s*\\d+\\s*(?:min|minutos)\\b.*$")
 private val LEG_DISTANCE_ONLY_REGEX = Regex("(?i)^\\s*\\(?\\s*[\\d.,]+\\s*km\\s*\\)?\\s*$")
 
 /** ML Kit may recognize the decimal separator as either comma or dot in pt-BR screenshots. */

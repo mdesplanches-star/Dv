@@ -629,6 +629,33 @@ class OfferTextParserTest {
     }
 
     @Test
+    fun `parses Uber split route legs with descriptive accessibility text`() {
+        val offer = UberTextParser().parse(
+            RawOfferText(
+                text = """
+                    Solicitação de corrida
+                    R$ 23,11
+                    R$ 1,76/km est.
+                    5,00 (2)
+                    14 min até o local de partida
+                    6.6 km
+                    11 minutos até o destino
+                    6.5 km
+                    Selecionar
+                """.trimIndent(),
+                capturedAtEpochMs = 1L,
+                layoutHint = "uber",
+            ),
+        )
+
+        assertEquals(2_311L, offer?.payout?.value?.cents)
+        assertEquals(14 * 60L, offer?.pickup?.duration?.value?.seconds)
+        assertEquals(6_600L, offer?.pickup?.distance?.value?.meters)
+        assertEquals(11 * 60L, offer?.trip?.duration?.value?.seconds)
+        assertEquals(6_500L, offer?.trip?.distance?.value?.meters)
+    }
+
+    @Test
     fun `reports no unrecognized layout when no card marker is visible at all`() {
         val attempt = registry.parseAttempt(
             RawOfferText(text = "Texto sem card de oferta", capturedAtEpochMs = 1L),

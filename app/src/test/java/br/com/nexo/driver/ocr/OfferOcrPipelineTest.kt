@@ -100,6 +100,35 @@ class OfferOcrPipelineTest {
         assertEquals(0L, pipeline.metrics().unrecognizedLayoutCount)
     }
 
+    @Test
+    fun `does not discard a real Uber offer just because the card mentions corrida`() {
+        val pipeline = OfferOcrPipeline()
+
+        val result = pipeline.process(
+            OcrTextSnapshot(
+                blocks = listOf(
+                    OcrTextBlock("Solicitação de corrida", 0),
+                    OcrTextBlock("UberX", 1),
+                    OcrTextBlock("R$ 23,11", 2),
+                    OcrTextBlock("R$ 1,76/km est.", 3),
+                    OcrTextBlock("5,00 (2)", 4),
+                    OcrTextBlock("14 min", 5),
+                    OcrTextBlock("6.6 km", 6),
+                    OcrTextBlock("11 minutos", 7),
+                    OcrTextBlock("6.5 km", 8),
+                ),
+                capturedAtEpochMs = 1L,
+                layoutHint = "uber",
+            ),
+        )
+
+        assertEquals(2_311L, result.offer?.payout?.value?.cents)
+        assertEquals(14 * 60L, result.offer?.pickup?.duration?.value?.seconds)
+        assertEquals(6_600L, result.offer?.pickup?.distance?.value?.meters)
+        assertEquals(11 * 60L, result.offer?.trip?.duration?.value?.seconds)
+        assertEquals(6_500L, result.offer?.trip?.distance?.value?.meters)
+    }
+
     private fun uberSnapshot(capturedAt: Long) = OcrTextSnapshot(
         blocks = listOf(
             OcrTextBlock("UberX", 0),
